@@ -57,7 +57,7 @@ const VLDAuthor = (() => {
     } catch (e) {
       /* no body */
     }
-    if (res.status === 401) return "GitHub rejected the access token. Reconnect in the Studio.";
+    if (res.status === 401) return "GitHub rejected the access token: it has expired, was removed, or was copied incompletely.";
     if (res.status === 403) return "GitHub refused to save. Check the token has Contents: Read and write.";
     if (res.status === 404) return "Repository not found. Check the name, and that the token can access it.";
     if (res.status === 409 || res.status === 422) return "The file changed on GitHub at the same moment. Press Publish again.";

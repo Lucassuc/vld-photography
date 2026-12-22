@@ -29,7 +29,7 @@ The site appears at `https://<username>.github.io/<repo>/`.
 
 ## Link your browser (once)
 
-Open `https://<username>.github.io/<repo>/studio.html` and follow the four steps
+Open `https://<username>.github.io/<repo>/studio.html` and follow the steps
 on the page to create a GitHub access token (only this repository,
 **Contents: Read and write**). The token stays in that browser only.
 

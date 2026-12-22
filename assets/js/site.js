@@ -525,6 +525,17 @@
         setStatus("Published. Everyone sees it on the website within about a minute.", "ok");
       } catch (err) {
         setStatus(err.message || "Publishing failed. Your text is still here — try again.", "error");
+        if (/token|linked/i.test(err.message || "")) {
+          status.append(" Keep this page open, add a new token, then press Publish again.");
+          const link = document.createElement("a");
+          link.className = "link";
+          link.href = "studio.html";
+          // A new tab, so the text and chosen photo stay on this page.
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.textContent = "Open the Studio";
+          status.append(" ", link);
+        }
       } finally {
         publishBtn.disabled = false;
       }
@@ -700,6 +711,19 @@
       if (c) $("#studio-repo").textContent = `${c.owner}/${c.repo} (${c.branch})`;
     };
     paint();
+
+    // A saved token can expire: check it, and bring the form back if it has.
+    if (VLDAuthor.config()) {
+      VLDAuthor.test(VLDAuthor.config()).catch((err) => {
+        status.textContent = err.message;
+        status.dataset.state = "error";
+        if (/expired/.test(err.message)) {
+          status.textContent = "Your access token has expired or was removed. Make a new one with the steps on this page and paste it here.";
+          form.hidden = false;
+          linked.hidden = true;
+        }
+      });
+    }
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
