@@ -31,6 +31,36 @@
       href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=Space+Mono:wght@400;700&display=swap"
     />
 
+    <script>
+      /* Which semester is on screen, decided before paint: the entry being opened
+         (?w= or ?d=), then the switch (?s=), the last choice in this tab, the date.
+         Inline so a dropped request can never show the wrong semester. */
+      window.VLDSemester = (() => {
+        const START_2 = "2026-12-22";
+        const q = new URLSearchParams(location.search);
+        let saved = "";
+        try {
+          saved = sessionStorage.getItem("vld-semester") || "";
+        } catch (e) {
+          /* storage blocked: fall back to the date */
+        }
+        const now = new Date();
+        const p = (n) => String(n).padStart(2, "0");
+        const today = q.get("today") || `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+
+        const asked = q.has("d") ? "2" : q.has("w") ? "1" : q.get("s");
+        const valid = (s) => s === "1" || s === "2";
+        const current = valid(asked) ? asked : valid(saved) ? saved : today >= START_2 ? "2" : "1";
+
+        try {
+          sessionStorage.setItem("vld-semester", current);
+        } catch (e) {
+          /* storage blocked */
+        }
+        document.documentElement.dataset.semester = current;
+        return Number(current);
+      })();
+    </script>
     <link rel="stylesheet" href="assets/css/tokens.css" />
     <link rel="stylesheet" href="assets/css/base.css" />
     <link rel="stylesheet" href="assets/css/motion.css" />
@@ -72,7 +102,8 @@
         <div class="preloader__bar"><i></i></div>
         <div class="preloader__meta">
           <span class="label">VLD · 2026–27</span>
-          <span class="label label--accent">16 sessions</span>
+          <span class="label label--accent" data-sem="1">16 sessions</span>
+          <span class="label label--accent" data-sem="2">12 sessions</span>
         </div>
       </div>
     </div>
@@ -203,14 +234,20 @@
         <div class="shell hero__body">
           <div class="hero__eyebrow">
             <span class="label label--accent">Virtual Learning &amp; Development</span>
-            <span class="tag">Semester 1 · 2026–27</span>
+            <nav class="semswitch" aria-label="Semester">
+            <a href="?s=1" data-sem-link="1">Semester 1</a>
+            <a href="?s=2" data-sem-link="2">Semester 2</a>
+          </nav>
           </div>
 
           <h1 class="display display--hero hero__title" data-split="chars">
             Learning to <em>see</em>.
           </h1>
 
-          <p class="lead hero__lead">
+          <p class="lead hero__lead" data-sem="2">
+            Twelve new sessions, one technique at a time, from panning to a photo essay.
+          </p>
+          <p class="lead hero__lead" data-sem="1">
             Sixteen Tuesdays, one photography tip at a time: what I studied, what I shot, and what I learned.
           </p>
 
@@ -253,7 +290,7 @@
           <div class="intro">
             <div>
               <p class="intro__statement" data-reveal data-split="words">
-                My VLD course is photography. <span class="dim">Each week I study one tip from Photography Life, test it with a photo, and write an honest reflection.</span>
+                My VLD course is photography. <span class="dim" data-sem="1">Each week I study one tip from Photography Life, test it with a photo, and write an honest reflection.</span><span class="dim" data-sem="2">Each session I study one new technique, test it with a photo, and write an honest reflection.</span>
               </p>
 
               <div class="cluster" style="margin-top: var(--s-8)">
@@ -288,22 +325,41 @@
         <div class="scene__pin">
           <div class="eyebrow scene__eyebrow"><span class="label label--accent">03</span><span class="label">The plan</span></div>
           <div class="scene__bg" aria-hidden="true"></div>
-          <span class="scene__num" data-from="1" data-to="16" aria-hidden="true">01</span>
+          <span class="scene__num" data-from="1" data-to="16" aria-hidden="true" data-sem="1">01</span>
+          <span class="scene__num" data-from="1" data-to="12" aria-hidden="true" data-sem="2">01</span>
 
           <div class="scene__content">
-            <div class="scene__slide" data-slide>
+            <div class="scene__slide" data-slide data-sem="2">
+              <div class="scene__kicker"><span class="label label--accent">12/22 – 01/19</span></div>
+              <p class="scene__line">Motion, night and light.</p>
+              <p class="lead" style="max-width: 40ch">Panning and Motion Blur · Night Photography · Reflections · Black and White · Shape a Portrait With One Light</p>
+            </div>
+
+            <div class="scene__slide" data-slide data-sem="2">
+              <div class="scene__kicker"><span class="label label--accent">02/16 – 03/09</span></div>
+              <p class="scene__line">Colour, shape and people.</p>
+              <p class="lead" style="max-width: 40ch">Warm and Cool Colour · Silhouettes · Street Photography · Macro and Close-Up</p>
+            </div>
+
+            <div class="scene__slide" data-slide data-sem="2">
+              <div class="scene__kicker"><span class="label label--accent">03/16 – 03/27</span></div>
+              <p class="scene__line">Bigger projects.</p>
+              <p class="lead" style="max-width: 40ch">The Brenizer Method · Photo Essay · Then and Now</p>
+            </div>
+
+            <div class="scene__slide" data-slide data-sem="1">
               <div class="scene__kicker"><span class="label label--accent">Weeks 02–06</span></div>
               <p class="scene__line">Camera and composition.</p>
               <p class="lead" style="max-width: 40ch">Memorize Your Camera · Simplify · Watch the Edges · Put It Into Perspective · Think About Your Scene Abstractly</p>
             </div>
 
-            <div class="scene__slide" data-slide>
+            <div class="scene__slide" data-slide data-sem="1">
               <div class="scene__kicker"><span class="label label--accent">Weeks 07–11</span></div>
               <p class="scene__line">Light, place and timing.</p>
               <p class="lead" style="max-width: 40ch">Find Good Light · Scout · Don't Avoid Bad Weather · Capture Your Subject Doing Something · Wait for Patterns</p>
             </div>
 
-            <div class="scene__slide" data-slide>
+            <div class="scene__slide" data-slide data-sem="1">
               <div class="scene__kicker"><span class="label label--accent">Weeks 12–16</span></div>
               <p class="scene__line">Meaning and review.</p>
               <p class="lead" style="max-width: 40ch">Interconnectedness and Visual Puns · Focus On Emotion · Refine Your Photos in the Field · Don't Follow the Rules · Be Selective</p>
@@ -399,7 +455,7 @@
         <div class="marquee__track">
           <span>Portra 400</span><span>·</span><span>Street</span><span>·</span>
           <span>Portrait</span><span>·</span><span>Sony A7C</span><span>·</span>
-          <span>Golden hour</span><span>·</span><span>Sixteen Tuesdays</span><span>·</span>
+          <span>Golden hour</span><span>·</span><span data-sem="1">Sixteen Tuesdays</span><span data-sem="2">Semester 2</span><span>·</span>
         </div>
       </div>
 
@@ -417,12 +473,15 @@
             <span class="label label--accent">Course</span>
             <span class="label">Virtual Learning &amp; Development</span>
             <span class="label">Kang Chiao International School</span>
-            <span class="label">Tuesdays · Sep–Dec 2026</span>
+            <span class="label" data-sem="1">Tuesdays · Sep–Dec 2026</span>
+            <span class="label" data-sem="2">Semester 2 · Dec 2026 – Mar 2027</span>
           </div>
           <div class="footer__col">
             <span class="label label--accent">Syllabus</span>
-            <a href="https://photographylife.com/photography-tips-for-intermediate-photographers" target="_blank" rel="noopener">21 Photography Tips for Intermediate Photographers</a>
-            <span class="label">Spencer Cox · Photography Life</span>
+            <a data-sem="2" href="plan.html">Semester 2 course plan</a>
+            <span class="label" data-sem="2">Guides from Photography Life and SLR Lounge</span>
+            <a data-sem="1" href="https://photographylife.com/photography-tips-for-intermediate-photographers" target="_blank" rel="noopener">21 Photography Tips for Intermediate Photographers</a>
+            <span class="label" data-sem="1">Spencer Cox · Photography Life</span>
           </div>
         </div>
         <div class="footer__bottom">

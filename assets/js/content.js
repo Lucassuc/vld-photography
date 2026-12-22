@@ -1,15 +1,28 @@
 /* ==========================================================================
    content.js — the data layer
-   Reads content/plan.md and content/weeks/week-NN.md, and finds
-   images/weeks/week-NN.jpg. No build step, no dependency.
+   Semester 1: content/plan.md, content/weeks/week-NN.md, images/weeks/week-NN.jpg
+   Semester 2: content/semester-2/plan.md and YYYY-MM-DD.md, and
+   images/semester-2/YYYY-MM-DD.jpg. No build step, no dependency.
    ========================================================================== */
 
 const VLD = (() => {
+  const semester = window.VLDSemester === 2 ? 2 : 1;
+
+  // Text written for the other semester is dropped before anything animates.
+  document.querySelectorAll("[data-sem]").forEach((el) => {
+    if (el.dataset.sem !== String(semester)) el.remove();
+  });
+
   const CONFIG = {
     weeks: 16,
     contentBase: "content/weeks/",
     imageBase: "images/weeks/",
     planFile: "content/plan.md",
+    s2: {
+      contentBase: "content/semester-2/",
+      imageBase: "images/semester-2/",
+      planFile: "content/semester-2/plan.md",
+    },
     // Convention is week-NN.jpg; anything else is named in the entry's `image:`.
     imageExt: "jpg",
     source: {
@@ -144,9 +157,9 @@ const VLD = (() => {
     });
   }
 
-  async function findImage(n, explicit) {
-    const name = explicit && explicit.trim() ? explicit.trim() : `week-${pad(n)}.${CONFIG.imageExt}`;
-    const path = name.includes("/") ? name : CONFIG.imageBase + name;
+  async function findImage(base, stem, explicit) {
+    const name = explicit && explicit.trim() ? explicit.trim() : `${stem}.${CONFIG.imageExt}`;
+    const path = name.includes("/") ? name : base + name;
     const size = await probe(path);
     if (size) return { src: path, ...size };
     const a = author();
@@ -188,12 +201,23 @@ const VLD = (() => {
     const written = isPlanning ? Boolean(note) : Boolean(reflection.trim());
     // Upcoming, unwritten weeks cannot have a photo yet — skip the request.
     const mayHavePhoto = !isPlanning && (Boolean(meta.image) || written || date <= now);
-    const photo = mayHavePhoto ? await findImage(n, meta.image) : null;
+    const photo = mayHavePhoto ? await findImage(CONFIG.imageBase, `week-${pad(n)}`, meta.image) : null;
     const image = photo ? photo.src : "";
 
     return {
+      semester: 1,
+      index: n - 1,
       week: n,
       num: pad(n),
+      name: `Week ${n}`,
+      openLabel: `week ${pad(n)}`,
+      url: `week.html?w=${pad(n)}`,
+      draftKey: `vld-draft-${pad(n)}`,
+      commitName: `Week ${n}`,
+      imageBase: CONFIG.imageBase,
+      imageStem: `week-${pad(n)}`,
+      extra: "",
+      source: null,
       file,
       date,
       dateISO: isoOf(date),
@@ -219,11 +243,91 @@ const VLD = (() => {
     };
   }
 
+  /* ---------- Semester 2: one entry per date ---------- */
+
+  const breaks = [];
+
+  async function loadPlan2() {
+    const text = (await readText(CONFIG.s2.planFile)) || "";
+    const sessions = [];
+    breaks.length = 0;
+    text.split(/\r?\n/).forEach((line) => {
+      if (!line.trim() || line.trim().startsWith("#")) return;
+      const c = line.split("|").map((x) => x.trim());
+      if (c[0].toLowerCase() === "break") {
+        const from = toDate(c[1]);
+        const to = toDate(c[2]);
+        if (from && to) breaks.push({ from, to, name: c[3] || "Break", range: `${dateShort(from)} – ${dateLabel(to).replace(/^\S+ /, "")}` });
+        return;
+      }
+      if (!toDate(c[0])) return;
+      sessions.push({
+        iso: c[0],
+        title: c[1] || "",
+        desc: c[2] || "",
+        extra: c[3] || "",
+        source: /^https:\/\//.test(c[5] || "") ? { title: c[4] || c[5], url: c[5] } : null,
+      });
+    });
+    return sessions.sort((a, b) => a.iso.localeCompare(b.iso));
+  }
+
+  async function loadSession(p, index, now) {
+    const file = `${CONFIG.s2.contentBase}${p.iso}.md`;
+    const { meta, body } = parseFile((await readText(file)) || "");
+    const date = toDate(p.iso);
+    const mmdd = `${pad(date.getMonth() + 1)}/${pad(date.getDate())}`;
+    const written = Boolean(body.trim());
+    const mayHavePhoto = Boolean(meta.image) || written || date <= now;
+    const photo = mayHavePhoto ? await findImage(CONFIG.s2.imageBase, p.iso, meta.image) : null;
+
+    return {
+      semester: 2,
+      index,
+      num: mmdd,
+      name: mmdd,
+      openLabel: mmdd,
+      url: `week.html?d=${p.iso}`,
+      draftKey: `vld-draft-${p.iso}`,
+      commitName: `Semester 2, ${mmdd}`,
+      imageBase: CONFIG.s2.imageBase,
+      imageStem: p.iso,
+      extra: p.extra,
+      source: p.source,
+      file,
+      date,
+      dateISO: p.iso,
+      dateLabel: dateLabel(date),
+      dateShort: dateShort(date),
+      isPlanning: false,
+      graded: true,
+      tip: "",
+      planTitle: p.title,
+      description: p.desc,
+      concept: oneLine(meta.concept) || p.title,
+      settings: oneLine(meta.settings),
+      note: "",
+      reflection: body,
+      html: markdown(body),
+      image: photo ? photo.src : "",
+      imageW: photo ? photo.w : 0,
+      imageH: photo ? photo.h : 0,
+      hasImage: Boolean(photo),
+      hasReflection: written,
+      written,
+      status: written ? "written" : date > now ? "upcoming" : "open",
+    };
+  }
+
   let cache = null;
 
   function load() {
     if (cache) return cache;
     const now = today();
+    if (semester === 2) {
+      cache = loadPlan2().then((plan) => Promise.all(plan.map((p, i) => loadSession(p, i, now))));
+      return cache;
+    }
     cache = loadPlan().then((plan) =>
       Promise.all(Array.from({ length: CONFIG.weeks }, (_, i) => loadWeek(i + 1, plan, now)))
     );
@@ -239,13 +343,15 @@ const VLD = (() => {
     const graded = weeks.filter((w) => w.graded);
     const past = weeks.filter((w) => w.date <= now);
     return {
-      total: CONFIG.weeks,
+      total: weeks.length,
       graded: graded.length,
       sessionsSoFar: past.length,
       written: graded.filter((w) => w.written).length,
       photos: graded.filter((w) => w.hasImage).length,
       latest: [...weeks].reverse().find((w) => w.written) || null,
       current: past[past.length - 1] || weeks[0],
+      // False once the last session is more than a week old (breaks, end of term).
+      isThisWeek: past.length > 0 && now - past[past.length - 1].date < 7 * 864e5,
     };
   }
 
@@ -257,12 +363,12 @@ const VLD = (() => {
     }
     const body = String(entry.reflection || "").replace(/\r\n/g, "\n").trim();
     return (
-      `---\nweek: ${entry.week}\ndate: ${entry.dateISO}\nconcept: ${oneLine(entry.concept)}\n` +
+      `---\n${entry.week ? `week: ${entry.week}\n` : ""}date: ${entry.dateISO}\nconcept: ${oneLine(entry.concept)}\n` +
       `settings: ${oneLine(entry.settings)}\nimage: ${oneLine(entry.image)}\n---\n\n${body}\n`
     );
   }
 
   const isFileProtocol = location.protocol === "file:";
 
-  return { CONFIG, load, invalidate, stats, serialize, markdown, esc, pad, today, isFileProtocol };
+  return { CONFIG, semester, breaks, load, invalidate, stats, serialize, markdown, esc, pad, today, isFileProtocol };
 })();

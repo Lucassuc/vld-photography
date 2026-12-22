@@ -16,6 +16,36 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=Space+Mono:wght@400;700&display=swap"
     />
+    <script>
+      /* Which semester is on screen, decided before paint: the entry being opened
+         (?w= or ?d=), then the switch (?s=), the last choice in this tab, the date.
+         Inline so a dropped request can never show the wrong semester. */
+      window.VLDSemester = (() => {
+        const START_2 = "2026-12-22";
+        const q = new URLSearchParams(location.search);
+        let saved = "";
+        try {
+          saved = sessionStorage.getItem("vld-semester") || "";
+        } catch (e) {
+          /* storage blocked: fall back to the date */
+        }
+        const now = new Date();
+        const p = (n) => String(n).padStart(2, "0");
+        const today = q.get("today") || `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+
+        const asked = q.has("d") ? "2" : q.has("w") ? "1" : q.get("s");
+        const valid = (s) => s === "1" || s === "2";
+        const current = valid(asked) ? asked : valid(saved) ? saved : today >= START_2 ? "2" : "1";
+
+        try {
+          sessionStorage.setItem("vld-semester", current);
+        } catch (e) {
+          /* storage blocked */
+        }
+        document.documentElement.dataset.semester = current;
+        return Number(current);
+      })();
+    </script>
     <link rel="stylesheet" href="assets/css/tokens.css" />
     <link rel="stylesheet" href="assets/css/base.css" />
     <link rel="stylesheet" href="assets/css/motion.css" />
@@ -103,12 +133,15 @@
             <span class="label label--accent">Course</span>
             <span class="label">Virtual Learning &amp; Development</span>
             <span class="label">Kang Chiao International School</span>
-            <span class="label">Tuesdays · Sep–Dec 2026</span>
+            <span class="label" data-sem="1">Tuesdays · Sep–Dec 2026</span>
+            <span class="label" data-sem="2">Semester 2 · Dec 2026 – Mar 2027</span>
           </div>
           <div class="footer__col">
             <span class="label label--accent">Syllabus</span>
-            <a href="https://photographylife.com/photography-tips-for-intermediate-photographers" target="_blank" rel="noopener">21 Photography Tips for Intermediate Photographers</a>
-            <span class="label">Spencer Cox · Photography Life</span>
+            <a data-sem="2" href="plan.html">Semester 2 course plan</a>
+            <span class="label" data-sem="2">Guides from Photography Life and SLR Lounge</span>
+            <a data-sem="1" href="https://photographylife.com/photography-tips-for-intermediate-photographers" target="_blank" rel="noopener">21 Photography Tips for Intermediate Photographers</a>
+            <span class="label" data-sem="1">Spencer Cox · Photography Life</span>
           </div>
         </div>
         <div class="footer__bottom">

@@ -1,6 +1,6 @@
 /* ==========================================================================
    site.js — chrome (nav, menu, footer) and the page renderers.
-   Every page reads content/plan.md and content/weeks/*.md, so nothing is
+   Every page reads the plan and entry files in content/, so nothing is
    typed into the HTML twice.
    ========================================================================== */
 
@@ -11,7 +11,7 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const esc = VLD.esc;
   const refresh = (root) => window.VLDMotion && window.VLDMotion.refresh(root);
-  const roomUrl = (n) => `week.html?w=${VLD.pad(n)}`;
+  const S2 = VLD.semester === 2;
   const author = () => (window.VLDAuthor && VLDAuthor.connected() ? VLDAuthor : null);
 
   const STATUS = { written: "Written", open: "Not yet written", upcoming: "Upcoming" };
@@ -61,6 +61,12 @@
     });
   }
 
+  function initSemesterSwitch() {
+    $$("[data-sem-link]").forEach((a) => {
+      if (Number(a.dataset.semLink) === VLD.semester) a.setAttribute("aria-current", "true");
+    });
+  }
+
   function initFooter() {
     $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
   }
@@ -69,7 +75,7 @@
      Shared pieces
      ====================================================================== */
 
-  const titleText = (w) => (w.isPlanning ? "Week 1" : `Week ${w.week} — ${w.concept}`);
+  const titleText = (w) => (w.isPlanning ? "Week 1" : `${w.name} — ${w.concept}`);
 
   function frame(w, opts = {}) {
     const cls = opts.class || "";
@@ -83,7 +89,7 @@
     const size = w.imageW && w.imageH ? ` width="${w.imageW}" height="${w.imageH}"` : "";
     return `<div class="frame frame--fit ${cls}" style="${fitStyle(w.imageW, w.imageH)}" data-cursor="${esc(
       opts.cursor || "View"
-    )}"><img src="${esc(w.image)}" alt="${esc(`Week ${w.week} — ${w.concept}`)}"${size} loading="${
+    )}"><img src="${esc(w.image)}" alt="${esc(titleText(w))}"${size} loading="${
       opts.eager ? "eager" : "lazy"
     }" decoding="async"></div>`;
   }
@@ -93,6 +99,12 @@
     if (!width || !height) return "";
     return `aspect-ratio:${width} / ${height};--rn:${(width / height).toFixed(4)}`;
   }
+
+  // Holidays that fall between the previous session and this one.
+  const breakBefore = (weeks, i, html) =>
+    i === 0
+      ? ""
+      : VLD.breaks.filter((b) => b.from > weeks[i - 1].date && b.from <= weeks[i].date).map(html).join("");
 
   function statusTag(w) {
     if (w.isPlanning) return `<span class="tag tag--planning">Planning · ungraded</span>`;
@@ -112,8 +124,8 @@
     if (focus) {
       const w = s.current;
       focus.innerHTML = `
-        <span class="label label--accent">This week</span>
-        <span class="focus-card__week">Week ${w.num}</span>
+        <span class="label label--accent">${s.isThisWeek ? "This week" : s.sessionsSoFar ? "Latest session" : "First session"}</span>
+        <span class="focus-card__week">${S2 ? w.num : `Week ${w.num}`}</span>
         <p class="lead" style="font-size:var(--t-body)">${esc(w.isPlanning ? "Planning week" : w.concept)}</p>
         <span class="label">${esc(w.dateLabel)}</span>
         <div class="meter">
@@ -123,15 +135,15 @@
           </div>
           <div class="meter__track"><i class="meter__fill" style="width:${pct}%"></i></div>
         </div>
-        <a class="btn" href="${roomUrl(w.week)}">Open week ${w.num} ${svg(ARROW_R, "btn__arrow")}</a>`;
+        <a class="btn" href="${w.url}">Open ${w.openLabel} ${svg(ARROW_R, "btn__arrow")}</a>`;
     }
 
     const stats = $("#home-stats");
     if (stats) {
       stats.innerHTML = [
-        [s.sessionsSoFar, s.total, "Tuesday sessions so far"],
+        [s.sessionsSoFar, s.total, S2 ? "Sessions so far" : "Tuesday sessions so far"],
         [s.written, s.graded, "Reflections written"],
-        [s.photos, s.graded, "Weekly photos"],
+        [s.photos, s.graded, S2 ? "Session photos" : "Weekly photos"],
       ]
         .map(
           ([value, total, label]) => `
@@ -159,10 +171,10 @@
       latest.innerHTML = `
         ${w.isPlanning ? "" : frame(w, { class: "latest__frame", cursor: "Read" })}
         <div class="latest__body">
-          <span class="label label--accent">${s.latest ? "Latest entry" : "This week"} · ${esc(w.dateLabel)}</span>
+          <span class="label label--accent">${s.latest ? "Latest entry" : s.isThisWeek ? "This week" : "Session"} · ${esc(w.dateLabel)}</span>
           <h3 class="latest__title">${esc(titleText(w))}</h3>
           <p class="lead">${excerpt}</p>
-          <div><a class="btn" href="${roomUrl(w.week)}" data-magnetic>Open week ${w.num} ${svg(ARROW_R, "btn__arrow")}</a></div>
+          <div><a class="btn" href="${w.url}" data-magnetic>Open ${w.openLabel} ${svg(ARROW_R, "btn__arrow")}</a></div>
         </div>`;
       refresh(latest);
     }
@@ -181,10 +193,10 @@
 
     list.innerHTML = weeks
       .map((w, i) => {
-        const here = s.current.week === w.week;
+        const here = s.isThisWeek && s.current === w;
         const thumb = w.hasImage ? `<img src="${esc(w.image)}" alt="" loading="lazy" decoding="async">` : "";
-        return `<li>
-          <a class="door is-${w.status}${here ? " is-current" : ""}" href="${roomUrl(w.week)}" data-reveal style="--reveal-delay:${(i * 0.035).toFixed(3)}s">
+        return `${breakBefore(weeks, i, (b) => `<li class="breakrow"><span class="breakrow__name">${esc(b.name)}</span><span class="label">${esc(b.range)} · no sessions</span></li>`)}<li>
+          <a class="door is-${w.status}${here ? " is-current" : ""}" href="${w.url}" data-reveal style="--reveal-delay:${(i * 0.035).toFixed(3)}s">
             <span class="door__num">${w.num}</span>
             <span class="door__main">
               <span class="door__title">${esc(w.isPlanning ? "Planning week" : w.concept)}</span>
@@ -251,36 +263,48 @@
           <span class="label" id="room-settings">${esc(w.settings)}</span>
         </figcaption>
       </figure>
+      ${guideHTML(w)}
       <div class="entry__reflection prose" id="room-reflection">${reflection}</div>
     </article>`;
+  }
+
+  // Semester 2: the extra challenge and the guide studied for this date.
+  function guideHTML(w) {
+    if (!w.extra && !w.source) return "";
+    return `<dl class="speclist entry__guide">
+      ${w.extra ? `<div><dt>Also try</dt><dd>${esc(w.extra)}</dd></div>` : ""}
+      ${
+        w.source
+          ? `<div><dt>Guide</dt><dd><a class="link" href="${esc(w.source.url)}" target="_blank" rel="noopener noreferrer">${esc(w.source.title)}</a></dd></div>`
+          : ""
+      }
+    </dl>`;
   }
 
   function roomNavHTML(w, weeks) {
     const dots = weeks
       .map(
         (x) =>
-          `<a class="roomnav__dot is-${x.status}${x.week === w.week ? " is-here" : ""}" href="${roomUrl(
-            x.week
-          )}" aria-label="Week ${x.week}"${x.week === w.week ? ' aria-current="page"' : ""}></a>`
+          `<a class="roomnav__dot is-${x.status}${x === w ? " is-here" : ""}" href="${x.url}" aria-label="${esc(x.name)}"${x === w ? ' aria-current="page"' : ""}></a>`
       )
       .join("");
-    return `<nav class="roomnav" aria-label="Weeks">
-      <a class="roomnav__back" href="journal.html">${svg(ARROW_L)}<span>All weeks</span></a>
+    return `<nav class="roomnav" aria-label="Sessions">
+      <a class="roomnav__back" href="journal.html">${svg(ARROW_L)}<span>${S2 ? "All dates" : "All weeks"}</span></a>
       <div class="roomnav__dots">${dots}</div>
-      <span class="label">Week ${w.num} / ${weeks.length}</span>
+      <span class="label">${S2 ? `${w.num} · ${w.index + 1} / ${weeks.length}` : `Week ${w.num} / ${weeks.length}`}</span>
     </nav>`;
   }
 
   function roomDoorsHTML(w, weeks) {
     const door = (x, dir) =>
       x
-        ? `<a class="roomdoor roomdoor--${dir}" href="${roomUrl(x.week)}">
-            <span class="label">${dir === "prev" ? "Previous" : "Next"} · Week ${x.num}</span>
+        ? `<a class="roomdoor roomdoor--${dir}" href="${x.url}">
+            <span class="label">${dir === "prev" ? "Previous" : "Next"} · ${S2 ? x.num : `Week ${x.num}`}</span>
             <span class="roomdoor__title">${esc(x.isPlanning ? "Planning week" : x.concept)}</span>
           </a>`
         : `<span class="roomdoor roomdoor--${dir} is-none" aria-hidden="true"></span>`;
-    return `<nav class="roomdoors" aria-label="Previous and next week">${door(weeks[w.week - 2], "prev")}${door(
-      weeks[w.week],
+    return `<nav class="roomdoors" aria-label="Previous and next session">${door(weeks[w.index - 1], "prev")}${door(
+      weeks[w.index + 1],
       "next"
     )}</nav>`;
   }
@@ -290,14 +314,15 @@
     if (!host) return;
 
     const weeks = await VLD.load();
-    const n = parseInt(new URLSearchParams(location.search).get("w"), 10);
-    const w = weeks[n - 1];
+    const q = new URLSearchParams(location.search);
+    const asked = (S2 ? q.get("d") : q.get("w")) || "";
+    const w = S2 ? weeks.find((x) => x.dateISO === asked) : weeks[parseInt(asked, 10) - 1];
 
     if (!w) {
       host.innerHTML = `<div class="lost__inner" style="margin-inline:auto;text-align:center;justify-items:center">
-        <span class="label label--accent">Week not found</span>
-        <h1 class="display d2">There's no week ${esc(String(n || ""))} in this course.</h1>
-        <a class="btn" href="journal.html">All weeks ${svg(ARROW_R, "btn__arrow")}</a>
+        <span class="label label--accent">${S2 ? "Date" : "Week"} not found</span>
+        <h1 class="display d2">There's no ${S2 ? "session on" : "week"} ${esc(asked)} in this course.</h1>
+        <a class="btn" href="journal.html">${S2 ? "All dates" : "All weeks"} ${svg(ARROW_R, "btn__arrow")}</a>
       </div>`;
       return;
     }
@@ -309,8 +334,8 @@
     document.addEventListener("keydown", (e) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
-      const to = e.key === "ArrowLeft" ? w.week - 1 : e.key === "ArrowRight" ? w.week + 1 : 0;
-      if (to >= 1 && to <= weeks.length) location.href = roomUrl(to);
+      const to = e.key === "ArrowLeft" ? weeks[w.index - 1] : e.key === "ArrowRight" ? weeks[w.index + 1] : null;
+      if (to) location.href = to.url;
     });
 
     mountEditor(w);
@@ -325,7 +350,7 @@
     const room = $("#room");
     if (!a || !room) return;
 
-    const draftKey = `vld-draft-${w.num}`;
+    const draftKey = w.draftKey;
     let draft = null;
     try {
       draft = JSON.parse(localStorage.getItem(draftKey) || "null");
@@ -443,7 +468,7 @@
           frameEl.classList.add("frame--fit");
           frameEl.setAttribute("style", fitStyle(photo.width, photo.height));
           $$(":scope > :not(.upload)", frameEl).forEach((el) => el.remove());
-          frameEl.insertAdjacentHTML("afterbegin", `<img src="${photo.url}" alt="Week ${w.week} photo">`);
+          frameEl.insertAdjacentHTML("afterbegin", `<img src="${photo.url}" alt="${esc(w.name)} photo">`);
           $(".upload__cta .label", upload).textContent = "Replace photo";
           setStatus(`Photo ready (${photo.width} × ${photo.height}). Press Publish to upload it.`);
         } catch (err) {
@@ -468,23 +493,23 @@
       // A pending draft save must not re-create the draft after publishing.
       window.clearTimeout(saveTimer);
       publishBtn.disabled = true;
-      const imageName = photo ? `week-${w.num}.jpg` : w.hasImage ? w.image.split("/").pop().split("?")[0] : "";
+      const imageName = photo ? `${w.imageStem}.jpg` : w.hasImage ? w.image.split("/").pop().split("?")[0] : "";
       try {
         const frameW = photo ? photo.width : w.imageW;
         const frameH = photo ? photo.height : w.imageH;
         if (photo) {
           setStatus("Uploading photo…");
-          await a.putFile(`${VLD.CONFIG.imageBase}week-${w.num}.jpg`, await a.blobToBase64(photo.blob), `Week ${w.week}: photo`);
+          await a.putFile(`${w.imageBase}${w.imageStem}.jpg`, await a.blobToBase64(photo.blob), `${w.commitName}: photo`);
           photo = null;
           fileInput.value = "";
           w.hasImage = true;
-          w.image = `${VLD.CONFIG.imageBase}${imageName}`;
+          w.image = `${w.imageBase}${imageName}`;
           w.imageW = frameW;
           w.imageH = frameH;
         }
         setStatus("Saving…");
         const md = VLD.serialize({ ...w, note: d.note, settings: d.settings, reflection: d.reflection, image: imageName });
-        await a.putFile(w.file, a.textToBase64(md), `Week ${w.week}: ${w.isPlanning ? "planning note" : "reflection"}`);
+        await a.putFile(w.file, a.textToBase64(md), `${w.commitName}: ${w.isPlanning ? "planning note" : "reflection"}`);
         localStorage.removeItem(draftKey);
         discardBtn.hidden = true;
         VLD.invalidate();
@@ -495,7 +520,7 @@
           tag.textContent = nowWritten ? STATUS.written : STATUS[w.date > VLD.today() ? "upcoming" : "open"];
           tag.classList.toggle("tag--accent", nowWritten);
         }
-        const dot = $(`.roomnav__dot[href="${roomUrl(w.week)}"]`);
+        const dot = $(`.roomnav__dot[href="${w.url}"]`);
         if (dot && nowWritten) dot.className = "roomnav__dot is-written is-here";
         setStatus("Published. Everyone sees it on the website within about a minute.", "ok");
       } catch (err) {
@@ -535,7 +560,7 @@
         const rn = w.hasImage && w.imageW && w.imageH ? (w.imageW / w.imageH).toFixed(4) : "1.5";
         return w.hasImage
           ? `<button class="shot" type="button" style="--rn:${rn}" data-shot="${shots.indexOf(w)}">${inner}</button>`
-          : `<a class="shot" style="--rn:${rn}" href="${roomUrl(w.week)}">${inner}</a>`;
+          : `<a class="shot" style="--rn:${rn}" href="${w.url}">${inner}</a>`;
       })
       .join("");
     refresh(sheet);
@@ -574,7 +599,10 @@
       title.textContent = titleText(w);
       meta.textContent = [w.dateLabel, w.settings].filter(Boolean).join("  ·  ");
       counter.textContent = `${VLD.pad(index + 1)} / ${VLD.pad(shots.length)}`;
-      if (open) open.href = roomUrl(w.week);
+      if (open) {
+        open.href = w.url;
+        if (S2) open.textContent = `Open ${w.openLabel}`;
+      }
     }
 
     function openBox(i) {
@@ -635,12 +663,14 @@
     const weeks = await VLD.load();
     body.innerHTML = weeks
       .map(
-        (w) => `<a class="syllabus__row" href="${roomUrl(w.week)}">
+        (w, i) => `${breakBefore(weeks, i, (b) => `<div class="breakrow"><span class="breakrow__name">${esc(b.name)}</span><span class="label">${esc(b.range)} · no sessions</span></div>`)}<a class="syllabus__row" href="${w.url}">
           <span class="syllabus__wk">${w.num}</span>
           <span class="syllabus__concept">${esc(w.isPlanning ? w.planTitle : w.concept)}${
           w.tip ? ` <span class="syllabus__tip">Tip ${esc(w.tip)}</span>` : ""
-        }${w.description ? `<span class="syllabus__desc">${esc(w.description)}</span>` : ""}</span>
-          <span class="syllabus__date">${esc(w.dateShort)}</span>
+        }${w.description ? `<span class="syllabus__desc">${esc(w.description)}</span>` : ""}${
+          w.extra ? `<span class="syllabus__desc syllabus__extra">Also try: ${esc(w.extra)}</span>` : ""
+        }</span>
+          <span class="syllabus__date">${esc(S2 ? w.dateLabel : w.dateShort)}</span>
           <span class="syllabus__type">${w.isPlanning ? "Ungraded" : STATUS[w.status]}</span>
         </a>`
       )
@@ -726,6 +756,7 @@
   function boot() {
     initNav();
     initFooter();
+    initSemesterSwitch();
     fileProtocolNotice();
 
     const routes = {

@@ -1,11 +1,16 @@
 # VLD Photography — Lucas Chen
 
 Website for Virtual Learning & Development, Kang Chiao International School,
-Semester 1 2026–27. Sixteen Tuesday sessions, 1 September – 15 December 2026.
+2026–27.
+
+- **Semester 1:** sixteen Tuesday sessions, 1 September – 15 December 2026, kept by week.
+- **Semester 2:** twelve sessions, 22 December 2026 – 27 March 2027, kept by date.
+
+The Semester 1 / Semester 2 buttons on Home, Course Plan, Journal and Gallery switch between them.
 
 Static HTML, CSS and JavaScript on GitHub Pages. No build step and nothing to install.
 
-**Syllabus:** Spencer Cox, [21 Photography Tips for Intermediate Photographers](https://photographylife.com/photography-tips-for-intermediate-photographers), Photography Life.
+**Semester 1 syllabus:** Spencer Cox, [21 Photography Tips for Intermediate Photographers](https://photographylife.com/photography-tips-for-intermediate-photographers), Photography Life.
 
 ---
 
@@ -30,14 +35,20 @@ on the page to create a GitHub access token (only this repository,
 
 ## Each week
 
-1. Open the Journal on the live site and click the week.
+1. Open the Journal on the live site, pick the semester, and click the week or date.
 2. Fill in the box under the entry: photo, reflection, and optional camera settings.
    What you type previews in the page as you go, and drafts are saved on your device.
 3. Press **Publish**. Everyone sees it within about a minute.
 
 Visitors — including your teacher — only see the published entry, never the box.
 
-## Weekly plan
+## Semester 2 plan
+
+`content/semester-2/plan.md` holds one line per date: title, description, extra challenge and guide.
+To move a session, change the date there and rename its `.md` (and photo) to match.
+No sessions 21 Jan – 10 Feb 2027 (Taiwan winter break).
+
+## Semester 1 plan
 
 | Wk | Date | Tip |
 |---|---|---|
@@ -68,6 +79,8 @@ index.html  about.html  plan.html  journal.html  week.html  gallery.html  studio
 content/plan.md          weekly plan
 content/weeks/           week-01.md … week-16.md (written by the Publish button)
 images/weeks/            week-02.jpg … week-16.jpg (uploaded by the Publish button)
+content/semester-2/      plan.md and one YYYY-MM-DD.md per date
+images/semester-2/       YYYY-MM-DD.jpg (uploaded by the Publish button)
 images/site/             home page and About photos
 assets/js/               content.js · author.js · motion.js · site.js
 ```

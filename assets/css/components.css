@@ -1857,3 +1857,87 @@ body.has-publishbar .site-footer {
     font-size: 1.1875rem;
   }
 }
+
+/* ==========================================================================
+   Semesters — the switch, and Semester 2's date-based layout
+   ========================================================================== */
+
+html:not([data-semester="2"]) [data-sem="2"],
+html[data-semester="2"] [data-sem="1"] {
+  display: none !important;
+}
+
+.semswitch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+}
+
+.page-head .semswitch {
+  margin-top: var(--s-8);
+}
+
+.semswitch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--s-6);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--t-micro);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+.semswitch a:hover {
+  color: var(--accent);
+}
+
+.semswitch a[aria-current],
+.semswitch a[aria-current]:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.breakrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-6);
+  padding: var(--s-6) var(--s-4);
+  border-bottom: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--sage) 10%, transparent);
+}
+
+.breakrow__name {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+  line-height: 1.15;
+}
+
+.entry__guide {
+  max-width: var(--measure);
+  margin: var(--s-8) auto;
+}
+
+.syllabus__extra {
+  font-style: italic;
+}
+
+html[data-semester="2"] .door {
+  grid-template-columns: 8.5rem minmax(0, 1fr) 6rem 9rem 1.5rem;
+}
+
+@media (max-width: 720px) {
+  html[data-semester="2"] .door {
+    grid-template-columns: 4.25rem minmax(0, 1fr) 1.25rem;
+  }
+  html[data-semester="2"] .door__num {
+    font-size: 1.75rem;
+  }
+}
