@@ -72,6 +72,8 @@ No sessions 21 Jan – 10 Feb 2027 (Taiwan winter break).
 To change the plan, edit `content/plan.md` (one line per week) and note the
 reason under **Course changes** in `plan.html`.
 
+After editing anything in `assets/`, change the `?v=` value in every HTML page so browsers load the new files.
+
 ## Files
 
 ```

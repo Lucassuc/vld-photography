@@ -1,8 +1,8 @@
 # Semester 2 plan: date | title | one-sentence description | also try | source title | source link
 # A line starting with "break" is a holiday: break | first day | last day | name
 # Break dates: Ministry of Education calendar, 115 school year (21 Jan – 10 Feb 2027)
-2026-12-22 | Panning and Motion Blur | Following a moving subject with a slow shutter speed so it stays sharp while the background streaks. | Photograph the same subject twice, once frozen and once blurred, and compare the feeling. | Guide to Motion Blur and Panning in Photography | https://photographylife.com/motion-blur-panning-photography
-2026-12-29 | Night Photography | Using a tripod and long exposures to photograph the city after dark. | Capture light trails from traffic, or the New Year lights and fireworks. | Night Photography Tutorial | https://photographylife.com/night-photography-tutorial/amp
+2026-12-22 | Building My Website | Setting up the Semester 2 section of this website and planning what to learn on each date. | | |
+2026-12-29 | Night Photography | Using a tripod and long exposures to photograph the city after dark. | Follow a moving car or bike with a slow shutter speed (panning), or capture light trails from traffic. | Night Photography Tutorial | https://photographylife.com/night-photography-tutorial/amp
 2027-01-05 | Reflections | Using puddles, glass and still water to show a scene a second time. | Turn the finished photo upside down and see which version is stronger. | How to Take Better Reflection Photos | https://photographylife.com/reflection-photos
 2027-01-12 | Black and White | Working without colour, so contrast, texture and tone have to carry the photo. | Set the camera preview to black and white for the whole shoot. | Complete Guide to Black and White Photography | https://photographylife.com/black-and-white-photography
 2027-01-19 | Shape a Portrait With One Light | Moving a single lamp or flash around a face to see how its position changes the portrait. | Make the small triangle of light on the cheek known as Rembrandt lighting. | Photography Lighting Setups Explained | https://photographylife.com/photography-lighting-setups
